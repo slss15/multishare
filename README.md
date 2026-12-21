@@ -270,7 +270,7 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 多协议工具\
 ├─ build.bat                     编译（两个界面都编，输出到 bin\Release）
 ├─ publish.bat                   打包单文件 exe（输出到 发布\）
-├─ docs\                         界面截图、分辨率测试图、README 用图
+├─ docs\                         README 用图（横幅、架构图）
 │   └─ avalonia\                 Avalonia 版实机截图（150% 缩放）
 └─ src\
    ├─ MultiShare.Core\           跨平台核心（不调用任何 Windows API）
@@ -354,7 +354,7 @@ Avalonia 版实机截图（本机 2560×1440 @150% 缩放）都在 [`docs/avalon
 | [`docs/avalonia/07-添加账号.png`](docs/avalonia/07-添加账号.png) | 添加账号：每个共享一行权限下拉框 + 全部只读 / 读写 / 清空 |
 | [`docs/avalonia/07-添加共享.png`](docs/avalonia/07-添加共享.png) | 添加共享：选文件夹 + 勾协议 |
 
-WinForms 版的历史截图仍在 [`docs/`](docs/) 根目录（`01-概览.png` … `11-*.png`），两版界面结构一致，可以对照看。
+WinForms 版的旧截图已经全部撤下（那些图里有本机真实内网 IP 和用户目录路径）。两版界面结构一致，上面这批 Avalonia 截图可以当作通用参考。
 
 配色与控件：Avalonia 版在 `src\MultiShare.Avalonia\Ui.cs`，WinForms 版在 `src\MultiShare.Win\UiTheme.cs`，改一个文件就能换整套主题色。
 
@@ -379,7 +379,7 @@ WinForms 版的历史截图仍在 [`docs/`](docs/) 根目录（`01-概览.png` �
   - 自绘控件（按钮 / 卡片 / 胶囊 / 输入外壳）内部也乘 `Ui.K`，所以描边、圆角、内边距一起放大；
   - `DpiFit.Apply(this, 设计尺寸, 最小尺寸)` 放在构造函数**末尾**（对话框）或 `BuildUi` 之后（主窗体），按同一系数 `Scale()` 放大窗体本身，再按屏幕工作区夹取并居中，只执行一次。
 - 想在自己屏幕上先看别的缩放效果：设环境变量 `MULTISHARE_UI_SCALE=1.25`（或 `1.5`）再启动程序，就按该比例渲染整套界面（100% 屏幕上也能验证 125% / 150% 的样子）。
-- 对比图都在 [`docs/分辨率/`](docs/分辨率/)：`修复前-125%.png`（字被放大、卡片右侧被切）、`缩放-1.25-概览.png`、`缩放-1.5-概览.png`、`最大化-125%-概览.png`。
+- 想看各缩放档位的实际效果，自己设 `MULTISHARE_UI_SCALE` 跑一遍最准（早期拍的对比图含本机 IP 与用户路径，已从仓库移除）。
 
 ---
 
