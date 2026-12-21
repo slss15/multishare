@@ -1,0 +1,23 @@
+# 编译产物
+bin/
+obj/
+.vs/
+*.user
+*.pdb
+*.exe
+*.dll
+*.deps.json
+*.runtimeconfig.json
+
+# 单文件发布目录（体积大，且里面有运行期数据）
+发布/
+
+# 运行期数据：配置里有账号密码（虽然 DPAPI 加密，也不该进仓库）、日志、上传缓存
+data/
+logs/
+*.log
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+.DS_Store
