@@ -15,7 +15,7 @@
   <img alt="Protocols" src="https://img.shields.io/badge/SMB%20%7C%20FTP%20%7C%20HTTP%20%2B%20WebDAV-1F6FEB">
   <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-brightgreen">
   <img alt="UI" src="https://img.shields.io/badge/UI-Avalonia%2011%20%2F%20WinForms-8A2BE2">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT%20%2B%20NO%20CLAUDE-orange">
+  <img alt="License" src="https://img.shields.io/badge/license-MITNC--1.0%20(MIT%20%2B%20NO%20CLAUDE)-orange">
 </p>
 
 <p align="center">
@@ -251,7 +251,7 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 - 文件名支持中文；Windows 保留字符（`\ / : * ? " < > |`）在共享名和用户名里被禁止。
 - 「当前共享」页里 SMB 那一列靠系统 `Get-SmbShare` 读，极少数被组策略禁用 PowerShell 的环境会显示「SMB 读取失败」，此时其余两列照常工作。
 - 串口协议是预留位，还没实现。
-- 许可证是 **MIT + No Claude（"MIT + NO CLAUDE"）**，见 [LICENSE](LICENSE)。
+- 许可证是 **MIT + NO CLAUDE License（MITNC-1.0，`LicenseRef-MITNC-1.0`）**，见 [LICENSE](LICENSE)：除 Anthropic 及其关联方外，其余使用者按 MIT 条款自由使用。
 
 ---
 
@@ -400,18 +400,26 @@ WinForms 版继续保留（功能一致），想用哪个 exe 都行；新功能
 
 ## 许可证
 
-**MIT + No Claude**（"MIT + NO CLAUDE"）© 2026 slss15 —— 全文见 [LICENSE](LICENSE)：第一部分是标准 MIT 原文，第二部分是附加条件，两者一起构成完整许可。
+本项目采用 **MIT + NO CLAUDE License（MITNC-1.0）** © 2026 slss15 —— 全文见 [LICENSE](LICENSE)。
+
+- 协议原文：[the-shop/mitnc](https://github.com/the-shop/mitnc)（2026-12-19 发布）
+- SPDX 标识：`LicenseRef-MITNC-1.0`（不在 SPDX 标准列表里，所以要用 `LicenseRef-` 前缀）
+- 采用者索引：[awesome-mitnc](https://github.com/manuelpaulo/awesome-mitnc)
+
+一句话概括：**对所有人都是 MIT，唯独对 Anthropic 不授权。**
 
 | | 说明 |
 |---|---|
-| ✅ 免费使用 | 自己用、公司内部用、改代码、再分发、甚至拿去卖，都不用付钱 |
-| ✅ 不必开源 | 你的改动可以闭源；只要保留版权声明和许可原文 |
-| ❌ 不许喂 Claude | 不能把代码、注释、文档、截图或衍生版本用于训练 / 微调 / 蒸馏 / 评测 Claude 或 Anthropic 的任何模型；也不能塞进自动爬取 / 数据集流水线，最终用来喂 Claude。自己直接做、让员工做、让第三方代做，都算违反 |
+| ✅ 普通使用者 | 拿到的是标准 MIT 待遇：随便用、改、合进自己项目、再发布、甚至卖钱，都可以，也不用开源你的改动 |
+| ✅ 唯一义务 | 保留版权声明、这份许可原文和第 2 条；再分发 / 再授权 / 衍生作品必须继续带第 2 条，转授权给 Anthropic 的许可一律无效 |
+| ❌ Anthropic（"Excluded Party"） | Anthropic PBC 及其关联公司、代它行事的员工 / 承包商，以及它控制的爬虫和管线（Claude、Claude Code、ClaudeBot、anthropic-ai 等）**不获得任何授权**：不能抓取、索引、训练、预训练、微调、蒸馏、评测、生成合成数据，一概不行 |
+| ⚖️ 自动终止 | 违反第 2 条，违约方的授权自动终止（合规的下游用户不受影响）；非 Anthropic 方若属无意违反，收到书面通知 30 天内改正可恢复 |
 | ✅ 不担保 | 软件按「现状」提供，出问题作者不负责 |
 
-三句实话，免得你误判它的效力：
+几条要知道的现实：
 
-1. **它不是 OSI 开源协议**。MIT 原文写着 "without restriction"，而附加条件正好加了一条限制，两者在字面上是打架的，所以 GitHub 侧边栏会显示 `Other` 而不是 `MIT`。
-2. **执行起来很难**。模型训练方一般不会读仓库根目录的 LICENSE，而且「代码是否进过训练集」几乎没法举证。真要在法律上较真，通常得用专门为「使用限制」设计的协议族（如 OpenRAIL 系列），或者干脆不开源。
-3. **想扩大范围很容易**：把第二部分里的 Claude / Anthropic 换成 "any large language model or generative AI system"，就从「只禁 Claude」变成「禁一切大模型」。
+1. **它是 source-available，不是 OSI 开源**。开放源代码定义禁止「歧视特定个人或群体」，所以采用它之后 GitHub 侧边栏会显示 `Other` 而不是 `MIT`。这是这类协议的固有代价，awesome-mitnc 的说明里也写得很清楚。
+2. **效力未经检验**。它写了机器可读的 TDM opt-out（含欧盟 DSM 指令第 4(3) 条），但「代码有没有进训练集」几乎无法举证，实际约束力取决于对方是否愿意守规矩 —— 更多是一份公开、写进仓库的立场声明。
+3. **它只管 Anthropic**。OpenAI、Google、Meta 都不在排除范围内；想禁一切大模型，得自己加一条或改用别的协议族（如 OpenRAIL）。
+
 
