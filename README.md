@@ -15,6 +15,7 @@
   <img alt="Protocols" src="https://img.shields.io/badge/SMB%20%7C%20FTP%20%7C%20HTTP%20%2B%20WebDAV-1F6FEB">
   <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-brightgreen">
   <img alt="UI" src="https://img.shields.io/badge/UI-Avalonia%2011%20%2F%20WinForms-8A2BE2">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
 <p align="center">
@@ -43,6 +44,8 @@
 - [自己编译](#自己编译)
 - [界面截图清单](#界面截图清单)
 - [分辨率与缩放适配](#分辨率与缩放适配)
+- [关于第三方 UI 库](#关于第三方-ui-库)
+- [许可证](#许可证)
 - [为什么没有引第三方 UI 库](#为什么没有引第三方-ui-库)
 
 ---
@@ -248,7 +251,7 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 - 文件名支持中文；Windows 保留字符（`\ / : * ? " < > |`）在共享名和用户名里被禁止。
 - 「当前共享」页里 SMB 那一列靠系统 `Get-SmbShare` 读，极少数被组策略禁用 PowerShell 的环境会显示「SMB 读取失败」，此时其余两列照常工作。
 - 串口协议是预留位，还没实现。
-- 仓库暂未附带开源许可证文件。
+- 许可证是 MIT（见 [LICENSE](LICENSE)）：可以自由使用、修改、分发，甚至商用，但**必须保留版权声明**，且作者不承担任何担保责任。
 
 ---
 
@@ -392,3 +395,13 @@ WinForms 版的历史截图仍在 [`docs/`](docs/) 根目录（`01-概览.png` �
 - 顺手把 Linux / macOS 的路留出来 —— 以后做 Linux 版不用再写一遍界面。
 
 WinForms 版继续保留（功能一致），想用哪个 exe 都行；新功能两个版本都会同步。
+
+---
+
+## 许可证
+
+[MIT](LICENSE) © 2026 slss15
+
+简单说：**随便用**（个人、公司、商用都行）、可以改、可以再发布，改动也不必开源；唯一要求是保留版权声明和许可证原文，另外作者不提供任何担保，出问题自己担。
+
+> MIT 不含「禁止商用」条款。如果你想要的是「开源但禁止商用」，得换别的协议（比如 PolyForm Noncommercial 或 CC BY-NC 4.0），说一声我改。
