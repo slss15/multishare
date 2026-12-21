@@ -15,7 +15,7 @@
   <img alt="Protocols" src="https://img.shields.io/badge/SMB%20%7C%20FTP%20%7C%20HTTP%20%2B%20WebDAV-1F6FEB">
   <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-brightgreen">
   <img alt="UI" src="https://img.shields.io/badge/UI-Avalonia%2011%20%2F%20WinForms-8A2BE2">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT%20%2B%20Commons%20Clause%20(NC)-orange">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT%20%2B%20NO%20CLAUDE-orange">
 </p>
 
 <p align="center">
@@ -251,7 +251,7 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 - 文件名支持中文；Windows 保留字符（`\ / : * ? " < > |`）在共享名和用户名里被禁止。
 - 「当前共享」页里 SMB 那一列靠系统 `Get-SmbShare` 读，极少数被组策略禁用 PowerShell 的环境会显示「SMB 读取失败」，此时其余两列照常工作。
 - 串口协议是预留位，还没实现。
-- 许可证是 **MIT + Commons Clause（"MIT-NC"）**，见 [LICENSE](LICENSE)。
+- 许可证是 **MIT + No Claude（"MIT + NO CLAUDE"）**，见 [LICENSE](LICENSE)。
 
 ---
 
@@ -400,16 +400,18 @@ WinForms 版继续保留（功能一致），想用哪个 exe 都行；新功能
 
 ## 许可证
 
-**MIT + Commons Clause**（社区里常写作 "MIT-NC"）© 2026 slss15 —— 全文见 [LICENSE](LICENSE)。
+**MIT + No Claude**（"MIT + NO CLAUDE"）© 2026 slss15 —— 全文见 [LICENSE](LICENSE)：第一部分是标准 MIT 原文，第二部分是附加条件，两者一起构成完整许可。
 
-| | 可以做 | 不可以做 |
-|---|---|---|
-| 个人 / 学习 / 研究 | ✅ 随便用、随便改 | |
-| 公司内部使用 | ✅ 用来传文件、部署在自家机器上 | |
-| 二次开发 | ✅ 改完可以再发布，不要求开源你的改动 | |
-| **靠它赚钱** | | ❌ 不能把它（或主要靠它功能撑起来的产品 / 服务）拿去收费，包括托管费、部署费、技术支持费等变相收费 |
-| 版权声明 | ✅ 必须保留版权声明和许可原文 | |
+| | 说明 |
+|---|---|
+| ✅ 免费使用 | 自己用、公司内部用、改代码、再分发、甚至拿去卖，都不用付钱 |
+| ✅ 不必开源 | 你的改动可以闭源；只要保留版权声明和许可原文 |
+| ❌ 不许喂 Claude | 不能把代码、注释、文档、截图或衍生版本用于训练 / 微调 / 蒸馏 / 评测 Claude 或 Anthropic 的任何模型；也不能塞进自动爬取 / 数据集流水线，最终用来喂 Claude。自己直接做、让员工做、让第三方代做，都算违反 |
+| ✅ 不担保 | 软件按「现状」提供，出问题作者不负责 |
 
-> 说明：Commons Clause 只禁止「**售卖**」，不禁止「商用」—— 公司内部拿它当文件服务器是允许的，拿它做个产品卖钱不行。因此它**不是 OSI 认可的开源协议**（GitHub 侧边栏会显示 "Other" 而不是 "MIT"），代码依然公开可读。
->
-> 如果你要的是更严格的那种「任何商业使用都不行」（连公司内部用也算），得换成 PolyForm Noncommercial 1.0.0，说一声我换。
+三句实话，免得你误判它的效力：
+
+1. **它不是 OSI 开源协议**。MIT 原文写着 "without restriction"，而附加条件正好加了一条限制，两者在字面上是打架的，所以 GitHub 侧边栏会显示 `Other` 而不是 `MIT`。
+2. **执行起来很难**。模型训练方一般不会读仓库根目录的 LICENSE，而且「代码是否进过训练集」几乎没法举证。真要在法律上较真，通常得用专门为「使用限制」设计的协议族（如 OpenRAIL 系列），或者干脆不开源。
+3. **想扩大范围很容易**：把第二部分里的 Claude / Anthropic 换成 "any large language model or generative AI system"，就从「只禁 Claude」变成「禁一切大模型」。
+

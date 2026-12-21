@@ -1,4 +1,4 @@
-MIT License + Commons Clause（常被叫作 "MIT-NC"）
+MIT License + No Claude Condition（"MIT + NO CLAUDE"）
 
 Copyright (c) 2026 slss15
 
@@ -25,31 +25,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------
-第二部分：Commons Clause License Condition v1.0
+第二部分：No Claude 附加条件（No Claude Condition v1.0）
 （对上面 MIT 授权范围的限制，与 MIT 一起构成完整许可）
 ------------------------------------------------------------------
 
-The Software is provided to you by the Licensor under the License, as defined
-below, subject to the following condition.
+Notwithstanding anything to the contrary in Part 1, the permission granted to
+you is expressly conditioned on the following. If you do not accept this
+condition in full, you have no license to use the Software.
 
-Without limiting other conditions in the License, the grant of rights under
-the License will not include, and the License does not grant to you, the right
-to Sell the Software.
+1. You may not use the Software, in whole or in part — including its source
+   code, comments, commit history, documentation, screenshots, sample data, or
+   any derivative work — to train, pre-train, fine-tune, distil, evaluate,
+   benchmark, or otherwise improve Claude or any other model, product, or
+   service offered by Anthropic PBC.
 
-For purposes of the foregoing, "Sell" means practicing any or all of the
-rights granted to you under the License to provide to third parties, for a fee
-or other consideration (including without limitation fees for hosting or
-consulting/support services related to the Software), a product or service
-whose value derives, entirely or substantially, from the functionality of the
-Software. Any license notice or attribution required by the License must also
-include this Commons Clause License Condition notice.
+2. You may not submit the Software to any automated system (including code
+   assistants, crawlers, scrapers, or dataset pipelines) for the purpose of
+   generating training data, embeddings, or synthetic code intended for Claude
+   or for any Anthropic model.
+
+3. This condition binds you whether the act is performed by you directly, by an
+   employee or contractor, or by any third party acting on your behalf, and
+   whether or not it is done for commercial advantage.
+
+4. Any license notice or attribution required by Part 1 must also include this
+   No Claude Condition notice.
 
 ------------------------------------------------------------------
 非正式中文说明（方便阅读，以英文原文为准）
 ------------------------------------------------------------------
 
-- **可以用**：自己用、公司内部用、改代码、再分发、放进你自己的项目里，都不用付钱，也不用开源你的改动。只要保留上面的版权声明和这份许可原文。
-- **不可以卖**：不能把这个软件（或主要靠它的功能撑起来的产品 / 服务）拿去收费，包括收「托管费 / 部署费 / 技术支持费」这类变相收费。
+- **可以用**：自己用、公司内部用、改代码、再分发、放进你自己的项目、甚至拿去卖，都不用付钱，也不用开源你的改动。只要保留版权声明、这份许可原文。
+- **不可以做**：把这份代码（或它的注释、文档、截图、衍生版本）喂给 Claude —— 无论是训练、微调、蒸馏、评测、还是让 Claude 帮你「学习」它；也不许把它塞进任何自动爬取 / 数据集流水线，最终用来喂 Claude 或 Anthropic 的模型。直接做、让员工做、让第三方代做，都算违反。
 - **不担保**：软件按「现状」提供，用出问题作者不负责。
 
-> 注意：这不是 OSI 认可的开源许可证（因为限制了商业售卖），属于「源码公开 + 禁止售卖」的许可。
+> 想把限制从「只禁 Claude」扩到「禁一切大模型」，把第二部分里的 Claude / Anthropic 换成 "any large language model or generative AI system" 即可。
+> 本许可是「MIT + 附加条件」，附加条件与 MIT 原文的 "without restriction" 相冲突，因此它**不是** OSI 认可的开源许可证。
