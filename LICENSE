@@ -1,6 +1,10 @@
-MIT License
+MIT License + Commons Clause（常被叫作 "MIT-NC"）
 
 Copyright (c) 2026 slss15
+
+------------------------------------------------------------------
+第一部分：MIT License
+------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +23,33 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------
+第二部分：Commons Clause License Condition v1.0
+（对上面 MIT 授权范围的限制，与 MIT 一起构成完整许可）
+------------------------------------------------------------------
+
+The Software is provided to you by the Licensor under the License, as defined
+below, subject to the following condition.
+
+Without limiting other conditions in the License, the grant of rights under
+the License will not include, and the License does not grant to you, the right
+to Sell the Software.
+
+For purposes of the foregoing, "Sell" means practicing any or all of the
+rights granted to you under the License to provide to third parties, for a fee
+or other consideration (including without limitation fees for hosting or
+consulting/support services related to the Software), a product or service
+whose value derives, entirely or substantially, from the functionality of the
+Software. Any license notice or attribution required by the License must also
+include this Commons Clause License Condition notice.
+
+------------------------------------------------------------------
+非正式中文说明（方便阅读，以英文原文为准）
+------------------------------------------------------------------
+
+- **可以用**：自己用、公司内部用、改代码、再分发、放进你自己的项目里，都不用付钱，也不用开源你的改动。只要保留上面的版权声明和这份许可原文。
+- **不可以卖**：不能把这个软件（或主要靠它的功能撑起来的产品 / 服务）拿去收费，包括收「托管费 / 部署费 / 技术支持费」这类变相收费。
+- **不担保**：软件按「现状」提供，用出问题作者不负责。
+
+> 注意：这不是 OSI 认可的开源许可证（因为限制了商业售卖），属于「源码公开 + 禁止售卖」的许可。
