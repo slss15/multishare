@@ -193,6 +193,16 @@ namespace MultiShare
 
         private void BtnOk_Click(object sender, EventArgs e)
         {
+            // 权限表格用的是 EditOnEnter：下拉框还停在编辑状态时点“确定”，
+            // 单元格里的新值还没写回行，会被读成旧值。先把编辑提交掉再往下走。
+            try
+            {
+                if (grid.IsCurrentCellInEditMode) grid.EndEdit();
+                grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                grid.EndEdit();
+            }
+            catch { }
+
             string name = (txtName.Text ?? "").Trim();
             if (name.Length == 0)
             {

@@ -56,6 +56,13 @@ namespace MultiShare
         {
             AppPaths.Init(exeDir);
             Load();
+            // 每次启动自检一次权限绑定：共享被删掉、改过名、手改 json 都会留下对不上的权限项
+            int cleaned = NormalizePerms();
+            if (cleaned > 0)
+            {
+                Logger.Log("INFO", "权限表自检：清理 " + cleaned + " 条失效或重复的权限项");
+                Save();
+            }
             if (Data.Users.Count == 0)
             {
                 Data.Users.Add(new UserInfo { Name = "admin", Display = "管理员", IsAdmin = true, Enabled = true, PwHex = Secrets.Protector.Protect("admin123") });
@@ -241,6 +248,138 @@ namespace MultiShare
             if ((protos & Proto.WEB) != 0) parts.Add("WebDAV");
             if (parts.Count == 0) return "未开启";
             return string.Join(" + ", parts);
+        }
+
+        // ===================== 权限绑定 =====================
+        // 账号权限是用「共享名」作为键存下来的字符串（PermEntry.Share），
+        // 所以共享改名、删共享、手改 json 都会让权限变成悬空的孤儿项。
+        // 下面几个方法把这些动作收口到一处，两个界面都只能通过它们改权限。
+
+        private static bool Same(string a, string b)
+        {
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 整理权限表：丢弃指向已不存在共享的孤儿项、同共享只留第一条、去掉非法等级与空项。
+        /// 返回被清理掉的条目数。
+        /// </summary>
+        public static int NormalizePerms()
+        {
+            int removed = 0;
+            lock (SyncRoot)
+            {
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var s in Data.Shares) if (!string.IsNullOrWhiteSpace(s.Name)) names.Add(s.Name.Trim());
+
+                foreach (var u in Data.Users)
+                {
+                    if (u.Perms == null) { u.Perms = new List<PermEntry>(); continue; }
+                    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var keep = new List<PermEntry>();
+                    foreach (var p in u.Perms)
+                    {
+                        if (p == null || string.IsNullOrWhiteSpace(p.Share)) { removed++; continue; }
+                        p.Share = p.Share.Trim();
+                        if (!names.Contains(p.Share)) { removed++; continue; }
+                        if (p.Level < Perm.None || p.Level > Perm.ReadWrite) { p.Level = Perm.None; }
+                        if (p.Level == Perm.None) { removed++; continue; }
+                        if (!seen.Add(p.Share)) { removed++; continue; }
+                        keep.Add(p);
+                    }
+                    u.Perms = keep;
+                }
+            }
+            return removed;
+        }
+
+        /// <summary>共享改名后把所有人指向它的权限一起搬过去，返回搬动的条目数</summary>
+        public static int RenameSharePerms(string oldName, string newName)
+        {
+            if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName)) return 0;
+            if (Same(oldName, newName)) return 0;
+            int n = 0;
+            lock (SyncRoot)
+            {
+                foreach (var u in Data.Users)
+                {
+                    if (u.Perms == null) continue;
+                    foreach (var p in u.Perms)
+                        if (p != null && Same(p.Share, oldName)) { p.Share = newName; n++; }
+                }
+                // 「上次关闭的 SMB 共享」名单也跟着改名，否则开启时找不回这个共享
+                if (Data.Settings != null && Data.Settings.SmbClosed != null)
+                {
+                    for (int i = 0; i < Data.Settings.SmbClosed.Count; i++)
+                        if (Same(Data.Settings.SmbClosed[i], oldName)) Data.Settings.SmbClosed[i] = newName;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>删共享时清掉所有人对它的权限，返回清掉的条目数</summary>
+        public static int RemoveSharePerms(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            int n = 0;
+            lock (SyncRoot)
+            {
+                foreach (var u in Data.Users)
+                {
+                    if (u.Perms == null) continue;
+                    n += u.Perms.RemoveAll(p => p != null && Same(p.Share, name));
+                }
+                if (Data.Settings != null && Data.Settings.SmbClosed != null)
+                    Data.Settings.SmbClosed.RemoveAll(x => Same(x, name));
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// 保存一次共享编辑：改名时同步迁移权限与 SMB 关闭名单。
+        /// 返回 (是否改名, 迁移的权限条目数)。
+        /// </summary>
+        public static bool ApplyShareEdit(string oldName, Share edited, out int movedPerms)
+        {
+            movedPerms = 0;
+            if (edited == null) return false;
+            lock (SyncRoot)
+            {
+                var t = FindShareNoLock(oldName);
+                if (t == null) return false;
+                bool renamed = !Same(oldName, edited.Name);
+                if (renamed) movedPerms = RenameSharePerms(oldName, edited.Name);
+                t.Name = edited.Name;
+                t.Path = edited.Path;
+                t.Comment = edited.Comment;
+                t.Protos = edited.Protos;
+                t.Enabled = edited.Enabled;
+            }
+            NormalizePerms();
+            return true;
+        }
+
+        /// <summary>删除共享：先清权限再删共享，避免留下指向空气的权限项</summary>
+        public static int DeleteShare(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            int cleared = RemoveSharePerms(name);
+            lock (SyncRoot)
+            {
+                var t = FindShareNoLock(name);
+                if (t != null) Data.Shares.Remove(t);
+            }
+            return cleared;
+        }
+
+        /// <summary>某个账号的权限条数（管理员按全部共享算）</summary>
+        public static int PermCount(UserInfo u)
+        {
+            if (u == null) return 0;
+            if (u.IsAdmin) return GetShares().Count;
+            int n = 0;
+            foreach (var p in u.Perms) if (p != null && p.Level > Perm.None) n++;
+            return n;
         }
     }
 }

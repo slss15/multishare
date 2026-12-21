@@ -9,13 +9,14 @@
     <LangVersion>10.0</LangVersion>
     <RootNamespace>MultiShare</RootNamespace>
     <AssemblyName>MultiShare</AssemblyName>
-    <AssemblyTitle>多协议共享工具</AssemblyTitle>
+    <AssemblyTitle>多协议共享工具（WinForms 版）</AssemblyTitle>
     <Product>多协议共享工具</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MultiShare.Core\MultiShare.Core.csproj" />
+    <ProjectReference Include="..\MultiShare.Windows\MultiShare.Windows.csproj" />
   </ItemGroup>
 
 </Project>

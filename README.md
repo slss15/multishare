@@ -13,13 +13,13 @@
   <img alt=".NET 6" src="https://img.shields.io/badge/.NET-6.0-512BD4?logo=dotnet&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white">
   <img alt="Protocols" src="https://img.shields.io/badge/SMB%20%7C%20FTP%20%7C%20HTTP%20%2B%20WebDAV-1F6FEB">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.1.0-brightgreen">
-  <img alt="UI" src="https://img.shields.io/badge/UI-WinForms%20%E8%87%AA%E7%BB%98-555">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-brightgreen">
+  <img alt="UI" src="https://img.shields.io/badge/UI-Avalonia%2011%20%2F%20WinForms-8A2BE2">
 </p>
 
 <p align="center">
-  <img src="docs/01-概览.png" alt="概览页" width="49%">
-  <img src="docs/10-当前共享.png" alt="当前共享页" width="49%">
+  <img src="docs/avalonia/01-概览.png" alt="Avalonia 版概览页" width="49%">
+  <img src="docs/avalonia/06-权限矩阵.png" alt="权限矩阵" width="49%">
 </p>
 
 ---
@@ -28,12 +28,14 @@
 
 - [它解决什么问题](#它解决什么问题)
 - [工作原理](#工作原理)
+- [两个界面：Avalonia 版与 WinForms 版](#两个界面avalonia-版与-winforms-版)
 - [功能一览](#功能一览)
 - [快速上手](#快速上手)
 - [关于 SMB 一键开启，必须知道的三件事](#关于-smb-一键开启必须知道的三件事)
 - [首次运行会被防火墙拦一下](#首次运行会被防火墙拦一下)
 - [端口与监听 IP](#端口与监听-ip)
 - [当前共享：一眼看清哪些共享真的开着](#当前共享一眼看清哪些共享真的开着)
+- [权限绑定怎么保证不丢](#权限绑定怎么保证不丢)
 - [配置与日志在哪](#配置与日志在哪)
 - [已知限制](#已知限制-v01)
 - [路线图](#路线图)
@@ -78,10 +80,29 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
                                                        · 配置读写（DPAPI 加密）
 ```
 
-- **`MultiShare.Core`**：跨平台类库，不调用任何 Windows API。虚拟路径 `/共享名/子路径` 在这里统一解析、统一鉴权，FTP 和 HTTP/WebDAV 都是它的「外壳」。
-- **`MultiShare.Win`**：Windows 外壳。WinForms 界面 + Windows 原生 SMB 共享的同步（`New-SmbShare` / `New-LocalUser`，需要管理员权限）+ DPAPI 密码加密 + 开机自启。
+- **`MultiShare.Core`**：跨平台类库，不调用任何 Windows API。虚拟路径 `/共享名/子路径` 在这里统一解析、统一鉴权，FTP 和 HTTP/WebDAV 都是它的「外壳」。**账号权限的绑定与自愈也在这一层**（见[下文](#权限绑定怎么保证不丢)）。
+- **`MultiShare.Windows`**：Windows 专用能力，两个界面共用同一份实现 —— Windows 原生 SMB 共享同步（`New-SmbShare` / `New-LocalUser`，需要管理员权限）、DPAPI 密码加密、开机自启、管理员检测、系统共享状态读取。
+- **`MultiShare.Avalonia`** / **`MultiShare.Win`**：两个界面外壳，功能等价，只是 UI 技术不同（见[下一节](#两个界面avalonia-版与-winforms-版)）。
 - **SMB 不是自己实现的协议栈**：直接复用 Windows 自带的 SMB 服务，所以手机、电视、资源管理器都能用最标准的方式连；代价是账号要落在 Windows 本地账户上（见[下文](#关于-smb-一键开启必须知道的三件事)）。
-- **为什么要分层**：以后做 Linux 版，只需新写一个 `MultiShare.Linux` 外壳（Avalonia 界面 + Samba 配置生成），FTP、WebDAV、账号权限、配置逻辑可以原样复用。
+- **为什么要分层**：以后做 Linux 版，只需新写一个 `MultiShare.Linux` 外壳（Samba 配置生成），Avalonia 界面、FTP、WebDAV、账号权限、配置逻辑可以原样复用。
+
+---
+
+## 两个界面：Avalonia 版与 WinForms 版
+
+同一套核心，两个 exe，**功能完全一样**，随便用哪个：
+
+| | `MultiShare.Avalonia.exe`（推荐） | `MultiShare`（WinForms） |
+|---|---|---|
+| 界面实现 | Avalonia 11.3 + Fluent 主题，原生布局（Grid / StackPanel / DockPanel） | WinForms 自绘控件（`UiTheme.cs`） |
+| 高 DPI | **框架自己按 DPI 缩放**，150% 下比例、间距、文字全部一起放大，不用手工算系数 | 自绘 + 单一 `Ui.K` 系数，靠代码适配 |
+| 跨平台 | Avalonia 本身支持 Linux / macOS，将来做 Linux 版可直接复用这套界面 | 只能 Windows |
+| 体量 | 单文件发布约 75 MB | 单文件发布约 70 MB |
+| 状态 | 主线 | 保留，作为对照与备用 |
+
+**为什么要换**：WinForms 的自绘界面在 150% 缩放下反复出问题（导航项被省略号截断、标题和副标题叠在一起、端口行被卡片右边切掉），根因是「自己算像素 + 自己算字体」这两套缩放在打架。Avalonia 把缩放交给框架，界面只描述结构，150% 与 100% 表现一致。
+
+界面结构（两版一致）：左侧五个导航页 —— 概览 / 当前共享 / 共享管理 / 账号管理 / 运行日志；配色与容器样式集中在 `src\MultiShare.Avalonia\Ui.cs`（`Primary` `Bg` `Border` `TextMain` `Green` `Red` 等常量 + `Card` / `Table<T>` / `Pill` / `StatusCard` / `Msg` 等封装），换主题只改这一个文件。
 
 ---
 
@@ -94,6 +115,8 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 | HTTP 网页浏览 | ✅ | 手机 / 电脑浏览器直接打开，支持上传、下载、新建文件夹、重命名、删除 |
 | WebDAV | ✅ | 网页同一端口，可被 Windows「映射网络驱动器」、手机文件管理器挂载 |
 | 多账号 + 权限 | ✅ | 每个账号对每个共享单独设「无权限 / 只读 / 读写」 |
+| 权限矩阵 | ✅ | 账号管理页 → 「权限矩阵」：一张表看清「每个账号 × 每个共享」给了什么权限（绿 = 读写、蓝 = 只读、灰 = 无权限），表头带协议和停用标记 |
+| 权限绑定自愈 | ✅ | 共享改名 / 删除 / 编辑时，权限跟着迁移或清理；启动时自动体检，孤儿权限、重复项、非法等级会被清掉并记日志（见[权限绑定怎么保证不丢](#权限绑定怎么保证不丢)） |
 | 管理员账号 | ✅ | 恒为全部共享的读写权限 |
 | 协议开关 | ✅ | 每个共享可以只开其中一两协议 |
 | 单协议启停 | ✅ | 概览页 FTP 卡、网页卡各有独立「启动 / 停止」按钮，可以只开 FTP 或只开网页；底部「全部启动 / 全部停止」用于一键操作 |
@@ -192,6 +215,21 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 
 ---
 
+## 权限绑定怎么保证不丢
+
+权限不是「账号里存一串共享名」，也不是「共享里存一串账号」，而是**一条一条的绑定关系**：`账号 → 共享名 → 无权限 / 只读 / 读写`。这样加账号、加共享互不影响，但共享一旦改名，旧名字的绑定就成了孤儿。所以绑定关系的维护统一收在 `MultiShare.Core`，界面只调用，不再各写一遍：
+
+| 场景 | 谁处理 | 行为 |
+|---|---|---|
+| 共享改名 | `Core.ApplyShareEdit(old, new)` | 保存前把所有账号里指向旧名的权限改成新名，SMB 关闭名单也跟着改；改完再跑一次体检 |
+| 共享删除 | `Core.DeleteShare(name)` | 先清掉所有指向它的权限（并移出 SMB 关闭名单），再删共享本身 |
+| 启动体检 | `Core.NormalizePerms()` | 清掉指向不存在共享的孤儿权限、同一账号同一共享的重复项、空名和非法等级；有改动就写日志 + 存盘 |
+| 编辑器没提交 | 界面层 | 权限下拉框还在编辑状态就点「确定」会读到旧值 —— Avalonia 版天然没这问题；WinForms 版在 `UserEditForm` 里补了 `EndEdit()` / `CommitEdit()`，改完立刻点确定也不会丢 |
+
+结果就是：改共享名不会把别人的权限改没；删了共享不会留一堆「幽灵权限」；配置被手工改坏也能在下次启动时自动收拾干净。
+
+---
+
 ## 配置与日志在哪
 
 - 配置：exe 同目录 `data\config.json`（共享列表、账号、权限、端口、自启开关、SMB 关闭名单）。
@@ -227,24 +265,37 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 
 ```
 多协议工具\
-├─ build.bat                     编译（输出到 bin\Release）
+├─ build.bat                     编译（两个界面都编，输出到 bin\Release）
 ├─ publish.bat                   打包单文件 exe（输出到 发布\）
 ├─ docs\                         界面截图、分辨率测试图、README 用图
+│   └─ avalonia\                 Avalonia 版实机截图（150% 缩放）
 └─ src\
    ├─ MultiShare.Core\           跨平台核心（不调用任何 Windows API）
    │   ├─ Models.cs              共享 / 账号 / 权限 / 配置 的数据结构
    │   ├─ Util.cs                路径、日志、编码、MIME、本机 IP
    │   ├─ Secrets.cs             密码保护抽象 + 兜底混淆实现
-   │   ├─ Core.cs                虚拟路径解析、权限校验、配置读写
+   │   ├─ Core.cs                虚拟路径解析、权限校验、权限绑定自愈、配置读写
    │   ├─ FtpServer.cs           FTP 服务端
    │   └─ WebServer.cs           HTTP 网页 + WebDAV 服务端
-   └─ MultiShare.Win\            Windows 外壳（WinForms）
-       ├─ Program.cs             启动入口、DPAPI 加密、服务实例、开机自启
-       ├─ UiTheme.cs             配色、字体、自绘控件、DPI 适配
-       ├─ MainForm.cs            主界面：概览 / 当前共享 / 共享管理 / 账号管理 / 运行日志
+   ├─ MultiShare.Windows\        Windows 专用层（两个界面共用）
+   │   ├─ Windows.cs             DPAPI 加密、FTP/网页服务启停、开机自启、管理员检测
+   │   ├─ SmbSync.cs             把共享和账号同步成 Windows 原生 SMB 共享
+   │   └─ SmbState.cs            读系统实际共享列表（Get-SmbShare）
+   ├─ MultiShare.Avalonia\       Avalonia 界面（主线）
+   │   ├─ Program.cs             启动入口 + Win32 渲染模式回退
+   │   ├─ App.cs                 主题、主窗口
+   │   ├─ Ui.cs                  配色、按钮模板、卡片、表格、胶囊、弹窗
+   │   ├─ MainWindow.cs          骨架 / 导航 / 概览页 / 端口 / SMB
+   │   ├─ MainWindow.Pages.cs    当前共享 / 共享管理 / 账号管理 / 运行日志
+   │   ├─ ShareDialog.cs         共享的添加、编辑
+   │   ├─ UserDialog.cs          账号 + 每共享权限绑定
+   │   └─ PermMatrixDialog.cs    权限矩阵总览
+   └─ MultiShare.Win\            WinForms 界面（对照 / 备用）
+       ├─ Program.cs             启动入口
+       ├─ UiTheme.cs             配色、自绘控件、DPI 适配
+       ├─ MainForm.cs            主界面五个页面
        ├─ ShareEditForm.cs       共享的添加、编辑
-       ├─ UserEditForm.cs        账号与「每共享权限」矩阵
-       └─ SmbSync.cs             把共享和账号同步成 Windows 原生 SMB 共享
+       └─ UserEditForm.cs        账号与「每共享权限」表格
 ```
 
 `发布\`、`bin\`、`obj\`、`data\`、`logs\` 都在 `.gitignore` 里：前三个是体积大的编译产物，后两个是运行期数据（配置含账号密码、日志含内网 IP），不该进仓库。
@@ -253,10 +304,10 @@ FileZilla / 电视盒子 ──►   FTP   :2121          ──┼──►  Mu
 
 ## 自己编译
 
-需要 **.NET 6 SDK**（只在 Windows 上编译，界面部分是 WinForms）。
+需要 **.NET 6 SDK**（界面部分是 Avalonia 11.3 / WinForms，都只需要 Windows）。
 
 ```bat
-:: 编译（调试运行）
+:: 编译（两个界面都编，调试运行）
 build.bat
 
 :: 打包成单文件独立版，目标机不用装 .NET
@@ -266,49 +317,59 @@ publish.bat
 等价的手工命令：
 
 ```bat
-dotnet build   src\MultiShare.Win\MultiShare.Win.csproj -c Release
-dotnet publish src\MultiShare.Win\MultiShare.Win.csproj -c Release -r win-x64 ^
+:: Avalonia 版（推荐）
+dotnet build src\MultiShare.Avalonia\MultiShare.Avalonia.csproj -c Release
+
+:: WinForms 版
+dotnet build src\MultiShare.Win\MultiShare.Win.csproj -c Release
+
+:: 打单文件
+dotnet publish src\MultiShare.Avalonia\MultiShare.Avalonia.csproj -c Release -r win-x64 ^
   --self-contained true -p:PublishSingleFile=true ^
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true ^
-  -o 发布
+  -o 发布\Avalonia
 ```
 
-单文件版约 70 MB（自带 .NET 运行时 + WinForms）。只要装了 .NET 6 桌面运行时的话，直接 `dotnet build` 出来的 exe 只有几百 KB。
+单文件版约 70–75 MB（自带 .NET 运行时）。只要装了 .NET 6 桌面运行时的话，直接 `dotnet build` 出来的 exe 只有几百 KB。
+
+> Avalonia 包第一次还原要下载 12 MB 左右，国内网络慢可以挂代理：`set HTTP_PROXY=http://127.0.0.1:7890` 再编译。
 
 ---
 
 ## 界面截图清单
 
-界面是自定义绘制的扁平风格（侧边导航 + 卡片式布局），不依赖任何第三方 UI 库。全部截图在 [`docs/`](docs/) 目录：
+Avalonia 版实机截图（本机 2560×1440 @150% 缩放）都在 [`docs/avalonia/`](docs/avalonia/)：
 
 | 文件 | 内容 |
 |---|---|
-| [`docs/01-概览.png`](docs/01-概览.png) | 概览页：FTP / 网页 / SMB / 当前权限四张状态卡，端口设置，本机访问地址（按协议分三列），启动停止按钮 |
-| [`docs/02-共享管理.png`](docs/02-共享管理.png) | 共享列表：共享名、文件夹、说明、已开放协议、启用状态 |
-| [`docs/03-账号管理.png`](docs/03-账号管理.png) | 账号列表：用户名、显示名、角色、状态、各共享权限汇总 |
-| [`docs/04-运行日志.png`](docs/04-运行日志.png) | 运行日志：等宽字体滚动查看，可刷新、清空、打开日志文件 |
-| [`docs/05-网页界面.png`](docs/05-网页界面.png) | 浏览器打开的网页版文件列表（上传 / 新建目录 / 重命名 / 删除） |
-| [`docs/06-添加共享.png`](docs/06-添加共享.png) | 添加 / 编辑共享对话框：协议勾选区 |
-| [`docs/07-编辑账号.png`](docs/07-编辑账号.png) | 编辑账号对话框：上方账号信息，下方「每共享权限」表格 |
-| [`docs/08-单协议启停.png`](docs/08-单协议启停.png) | 只启动 FTP、网页保持停止的状态 |
-| [`docs/09-按协议绑定IP.png`](docs/09-按协议绑定IP.png) | 按协议绑定不同 IP：FTP 绑 `127.0.0.1`、网页绑 `192.168.1.4` |
-| [`docs/10-当前共享.png`](docs/10-当前共享.png) | 当前共享页：每个共享的 SMB / FTP / 网页 真实状态与可直接复制的对外地址 |
-| [`docs/11-端口设置-FTP.png`](docs/11-端口设置-FTP.png) / [`11-端口设置-网页.png`](docs/11-端口设置-网页.png) | 端口设置里切换「FTP」与「网页 / WebDAV」两种协议时的状态 |
+| [`docs/avalonia/01-概览.png`](docs/avalonia/01-概览.png) | 概览页：FTP / 网页 / SMB / 当前权限 四张状态卡，端口设置，本机访问地址（按协议分三列） |
+| [`docs/avalonia/02-当前共享.png`](docs/avalonia/02-当前共享.png) | 当前共享：每个共享的 SMB / FTP / 网页 真实状态与对外地址 |
+| [`docs/avalonia/03-共享管理.png`](docs/avalonia/03-共享管理.png) | 共享管理：共享名、文件夹、说明、已开放协议、启用状态 |
+| [`docs/avalonia/04-账号管理.png`](docs/avalonia/04-账号管理.png) | 账号管理：用户名、显示名、角色、状态、各共享权限汇总 |
+| [`docs/avalonia/05-运行日志.png`](docs/avalonia/05-运行日志.png) | 运行日志：等宽字体滚动查看，可刷新、清空、打开日志文件 |
+| [`docs/avalonia/06-权限矩阵.png`](docs/avalonia/06-权限矩阵.png) | 权限矩阵：行 = 账号、列 = 共享，一眼看清谁对谁有什么权限 |
+| [`docs/avalonia/07-添加账号.png`](docs/avalonia/07-添加账号.png) | 添加账号：每个共享一行权限下拉框 + 全部只读 / 读写 / 清空 |
+| [`docs/avalonia/07-添加共享.png`](docs/avalonia/07-添加共享.png) | 添加共享：选文件夹 + 勾协议 |
 
-配色与控件都集中在 `src\MultiShare.Win\UiTheme.cs`（`Ui` 配色常量 + `FlatButton` / `CardPanel` / `StatusCard` / `NavButton` / `StatusPill` 自绘控件），想换主题色只改这一个文件里的 RGB 值即可。
+WinForms 版的历史截图仍在 [`docs/`](docs/) 根目录（`01-概览.png` … `11-*.png`），两版界面结构一致，可以对照看。
+
+配色与控件：Avalonia 版在 `src\MultiShare.Avalonia\Ui.cs`，WinForms 版在 `src\MultiShare.Win\UiTheme.cs`，改一个文件就能换整套主题色。
 
 ---
 
 ## 分辨率与缩放适配
 
-- 窗口最小 **960 × 560**（逻辑像素），正常尺寸默认 1040 × 690；再小会被系统禁止，避免布局挤坏。
-- 布局全部走 `Dock` + `TableLayoutPanel` 百分比，窗口拉大拉小时表格、卡片自动跟随，不靠手写坐标。
-- **最大化 / 超宽屏不拉变形**：每页内容外面套一层居中容器，内容最宽 1400 逻辑像素，再宽就两边留白居中，不会被拉成一条。
-- **按钮不再有黑色边框**：自绘控件原来是「透明背景 + 自己铺底」，高 DPI 下透明底铺不满就会漏出黑边；现在所有自绘控件（按钮 / 导航项 / 状态胶囊）都先用 `Ui.EffectiveBack()` 找到真正不透明的父容器底色再自己铺满。
-- **输入框统一成自绘外壳**：`NumericUpDown` / `ComboBox` 的边框是系统画的深灰近黑色，高 DPI 下还会变粗；现在是 `InputShell`（白底圆角 + 1px 浅灰边）包住一个无边框输入控件，端口、监听 IP 都是这个外观。
-- **不互相压住**：端口卡的「保存并重启」按钮会先让开「监听 IP」下拉框，空间不够时自动把下拉框收窄；顶栏标题不会钻到右上角状态胶囊下面。
-- **卡片高度按内容给足**：状态卡 100、端口卡 120 的内容高度对应 114 / 128 的布局行高，避免卡片底边把按钮或副标题切掉。
-- **缩放只用一个系数**：以前用 WinForms 自带的 `AutoScaleMode.Dpi` + `Control.Scale()`，它放大「控件几何」和放大「字体」是两套系数，150% 实测会变成「字变大了、框没变大」，于是导航项被省略号截断、标题和副标题叠在一起、端口行被卡片右边切掉。现在三个窗体都改成 `AutoScaleMode = None`，统一用 `Ui.K = DeviceDpi / 96` 一个系数：
+**Avalonia 版（推荐）**
+
+- 布局全部是 `Grid` / `StackPanel` / `DockPanel` + 星号列宽，**不写任何绝对坐标**，缩放由框架按屏幕 DPI 处理。
+- 窗口默认 1100×720，最小 980×600；如果屏幕工作区比这还小（小笔记本、或缩放很高），启动时会自动缩进屏幕内并居中，不会跑到屏幕外面去。
+- 本机 2560×1440 @150% 实测：卡片、表格、端口行、底部按钮全部正常，没有文字截断、重叠、被裁切。
+
+**WinForms 版（保留）**
+
+- 窗口最小 **960 × 560**（逻辑像素），正常尺寸默认 1040 × 690。
+- 布局走 `Dock` + `TableLayoutPanel` 百分比，内容最宽 1400 逻辑像素，再宽就两边留白居中。
+- 统一用 `Ui.K = DeviceDpi / 96` 一个系数（`AutoScaleMode = None`），并且**字体不乘系数**（WinForms 字号是磅，系统已按 DPI 放大一次）。
   - `DpiFit.Begin(this)` 在窗体**开始建控件之前**调用，把 `Ui.K` 定死；
   - 所有手写坐标、宽高、内边距走 `Ui.S(x)`，天生就是缩放后的尺寸；
   - **字体不乘 `Ui.K`**：WinForms 字号是「磅」，GDI 已经按屏幕 DPI 自动放大了（150% 下 9pt 本身就是 1.5 倍像素），再乘一次就成了 2.25 倍、文字撑破控件；`Ui.FontK` 平时恒为 1，只有用 `MULTISHARE_UI_SCALE` 在 100% 屏上强制模拟时才补上差额；
@@ -319,6 +380,15 @@ dotnet publish src\MultiShare.Win\MultiShare.Win.csproj -c Release -r win-x64 ^
 
 ---
 
-## 为什么没有引第三方 UI 库
+## 关于第三方 UI 库
 
-试过 **AntdUI 2.5.0**（MIT、支持 .NET 6 / WinForms）做按钮替换试验：它的默认描边取主题蓝，关掉描边又完全没有边界感，要贴合现有灰白配色得逐个改属性，成品反而比现在的自绘更割裂。所以最终仍用 `UiTheme.cs` 里的自绘控件，但把「黑边 / 裁切 / 重叠」这三类问题的根因都修掉了。若以后要更「成品感」，建议直接上 **Avalonia**（一次解决 Linux / 安卓），而不是在 WinForms 上继续叠控件库。
+一开始坚持零依赖、自己画控件（WinForms + `UiTheme.cs`），试过 **AntdUI 2.5.0** 做按钮替换：默认描边取主题蓝，关掉描边又完全没边界感，要贴合灰白配色得逐个改属性，成品反而更割裂，于是回退自绘。
+
+但自绘的代价在 150% 缩放下暴露得很彻底 —— 「自己算像素」和「自己算字体」两套缩放互相打架，改了四五轮还是会出现导航项被省略号吃掉、标题压住副标题、端口行被卡片右边切掉。所以 v0.2 直接上了 **Avalonia 11.3**：
+
+- 布局用原生 `Grid` / `StackPanel` / `DockPanel`，星号列宽自动分配，**不写绝对坐标**；
+- 缩放交给框架，150% 下几何、字体、描边、圆角一起放大，不会再错位；
+- 主题用 Fluent，按钮只保留一层极薄的模板（改背景色和 hover 透明度），不跟系统主题打架；
+- 顺手把 Linux / macOS 的路留出来 —— 以后做 Linux 版不用再写一遍界面。
+
+WinForms 版继续保留（功能一致），想用哪个 exe 都行；新功能两个版本都会同步。
