@@ -152,7 +152,7 @@ namespace MultiShare
                 {
                     if (smbLive) addr = "\\\\" + smbIp + "\\" + s.Name;
                     else if (ftpOn && ftp) addr = "ftp://" + ftpIp + ":" + st.FtpPort + "/" + s.Name;
-                    else if (webOn && web) addr = "http://" + webIp + ":" + st.HttpPort + "/" + s.Name;
+                    else if (webOn && web) addr = (st.EnableHttps ? "https://" : "http://") + webIp + ":" + st.HttpPort + "/" + s.Name;
                     if (ok && addr != "-") live++;
                 }
                 else if (s.Enabled && !hasFolder)

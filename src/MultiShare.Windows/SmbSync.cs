@@ -18,7 +18,7 @@ namespace MultiShare
         /// 发布 SMB 共享。onlyNames 为 null 时按配置（已启用且勾了 SMB）发布；
         /// 给定名单时（「开启 SMB」恢复上次关闭的共享）只发布名单里在配置中还能找到的共享。
         /// </summary>
-        public static string Sync(List<string> onlyNames = null)
+        public static string Sync(List<string> onlyNames = null, bool syncPasswords = true)
         {
             List<Share> shares = new List<Share>();
             List<UserInfo> users = new List<UserInfo>();
@@ -71,12 +71,22 @@ namespace MultiShare
                 var u = kv.Value;
                 string pw = "";
                 try { pw = Secrets.Protector.Unprotect(u.PwHex) ?? ""; } catch { }
+                bool isSelf = string.Equals(u.Name, Environment.UserName, StringComparison.OrdinalIgnoreCase);
                 sb.AppendLine("  $n = " + Ps(u.Name));
                 sb.AppendLine("  $p = " + Ps(pw));
                 sb.AppendLine("  try {");
-                sb.AppendLine("    if (Get-LocalUser -Name $n -ErrorAction SilentlyContinue) { Out-Line ('USER_EXISTS:' + $n) }");
-                sb.AppendLine("    else {");
-                sb.AppendLine("      $sec = ConvertTo-SecureString $p -AsPlainText -Force;");
+                sb.AppendLine("    $sec = ConvertTo-SecureString $p -AsPlainText -Force;");
+                sb.AppendLine("    if (Get-LocalUser -Name $n -ErrorAction SilentlyContinue) {");
+                if (syncPasswords && !isSelf)
+                {
+                    sb.AppendLine("      Set-LocalUser -Name $n -Password $sec -ErrorAction Stop | Out-Null;");
+                    sb.AppendLine("      Out-Line ('USER_UPDATED:' + $n)");
+                }
+                else
+                {
+                    sb.AppendLine("      Out-Line ('USER_EXISTS:' + $n)");
+                }
+                sb.AppendLine("    } else {");
                 sb.AppendLine("      New-LocalUser -Name $n -Password $sec -FullName $n -PasswordNeverExpires -AccountNeverExpires -UserMayNotChangePassword -ErrorAction Stop | Out-Null;");
                 sb.AppendLine("      Out-Line ('USER_CREATED:' + $n)");
                 sb.AppendLine("    }");
@@ -154,6 +164,7 @@ namespace MultiShare
 
             var okShares = new List<string>();
             var created = new List<string>();
+            var updated = new List<string>();
             var existed = new List<string>();
             var fails = new List<string>();
             foreach (var rawLine in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
@@ -162,6 +173,7 @@ namespace MultiShare
                 if (line.Length == 0) continue;
                 if (line.StartsWith("SHARE_OK:")) okShares.Add(line.Substring(9));
                 else if (line.StartsWith("USER_CREATED:")) created.Add(line.Substring(13));
+                else if (line.StartsWith("USER_UPDATED:")) updated.Add(line.Substring(13));
                 else if (line.StartsWith("USER_EXISTS:")) existed.Add(line.Substring(12));
                 else if (line.StartsWith("USER_FAIL:")) fails.Add("创建系统账户 " + line.Substring(10));
                 else if (line.StartsWith("SHARE_FAIL:")) fails.Add("发布共享 " + line.Substring(11));
@@ -170,7 +182,8 @@ namespace MultiShare
 
             var msg = new StringBuilder();
             if (created.Count > 0) msg.AppendLine("已创建 Windows 系统账户：" + string.Join("、", created));
-            if (existed.Count > 0) msg.AppendLine("系统账户已存在（未改动其密码）：" + string.Join("、", existed));
+            if (updated.Count > 0) msg.AppendLine("已同步更新系统账户密码：" + string.Join("、", updated));
+            if (existed.Count > 0) msg.AppendLine("系统账户已存在（当前登录账户未改动密码）：" + string.Join("、", existed));
             if (okShares.Count > 0) msg.AppendLine("已发布 SMB 共享：" + string.Join("、", okShares));
             if (fails.Count > 0)
             {

@@ -75,6 +75,16 @@ namespace MultiShare
         public string HttpBindIp { get; set; } = "0.0.0.0";
         public bool AutoStart { get; set; } = true;
         public bool StartServicesOnLaunch { get; set; } = true;
+        /// <summary>是否启用 HTTPS（网页 / WebDAV 使用自签证书加密）</summary>
+        public bool EnableHttps { get; set; } = false;
+        /// <summary>是否启用显式 FTPS（AUTH TLS）</summary>
+        public bool EnableFtps { get; set; } = false;
+        /// <summary>FTP 被动模式端口范围下限（0 表示自动分配）</summary>
+        public int FtpPasvMinPort { get; set; } = 0;
+        /// <summary>FTP 被动模式端口范围上限（0 表示自动分配）</summary>
+        public int FtpPasvMaxPort { get; set; } = 0;
+        /// <summary>FTP 被动模式对外宣告的 IP（NAT 穿透时填写，留空则自动取连接本机 IP）</summary>
+        public string FtpPasvPublicIp { get; set; } = "";
         /// <summary>点「关闭 SMB」时从系统移除的共享名；下次点「开启 SMB」时原样加回来</summary>
         public List<string> SmbClosed { get; set; } = new List<string>();
     }

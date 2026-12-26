@@ -29,6 +29,7 @@ namespace MultiShare
         private ComboBox _cmbFtpIp, _cmbHttpIp;
         private readonly List<string> _bindIps = new List<string>();
         private Control _ftpPortPair, _ftpIpPair, _webPortPair, _webIpPair;
+        private CheckBox _chkFtps, _chkHttps;
         private Button _tabFtp, _tabWeb, _btnApplyPort;
         private string _portTab = "ftp";
         private TextBox _txtAddrWeb, _txtAddrFtp, _txtAddrSmb;
@@ -302,6 +303,11 @@ namespace MultiShare
             leftWrap.Children.Add(_ftpIpPair);
             leftWrap.Children.Add(_webIpPair);
 
+            _chkFtps = new CheckBox { Content = "启用 FTPS (TLS)", FontSize = 12.5, Foreground = Ui.TextMuted, VerticalAlignment = VerticalAlignment.Center };
+            _chkHttps = new CheckBox { Content = "启用 HTTPS (自签证书)", FontSize = 12.5, Foreground = Ui.TextMuted, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+            leftWrap.Children.Add(_chkFtps);
+            leftWrap.Children.Add(_chkHttps);
+
             prow.Children.Add(leftWrap);
             Grid.SetRow(prow, 1);
             portInner.Children.Add(prow);
@@ -346,7 +352,12 @@ namespace MultiShare
             _btnStart.Click += (s, e) => StartServers();
             _btnStop.Click += (s, e) => { Host.Stop(); RefreshStatus(); UpdateAddr(); };
             _btnSync.Click += async (s, e) => await RunSmbJob("SMB 同步结果", () => SmbSync.Sync());
-            btnOpenWeb.Click += (s, e) => OpenUrl("http://127.0.0.1:" + Ports().http + "/");
+            btnOpenWeb.Click += (s, e) =>
+            {
+                bool https;
+                lock (Core.SyncRoot) https = Core.Data.Settings.EnableHttps;
+                OpenUrl((https ? "https" : "http") + "://127.0.0.1:" + Ports().http + "/");
+            };
             btnOpenLogs.Click += (s, e) => OpenFolder(AppPaths.LogDir);
             _chkAuto.IsCheckedChanged += (s, e) => StartupHelper.Set(_chkAuto.IsChecked == true);
 
@@ -459,8 +470,10 @@ namespace MultiShare
             bool ftp = _portTab == "ftp";
             _ftpPortPair.IsVisible = ftp;
             _ftpIpPair.IsVisible = ftp;
+            _chkFtps.IsVisible = ftp;
             _webPortPair.IsVisible = !ftp;
             _webIpPair.IsVisible = !ftp;
+            _chkHttps.IsVisible = !ftp;
             SetKind(_tabFtp, ftp ? BtnKind.Primary : BtnKind.Normal);
             SetKind(_tabWeb, ftp ? BtnKind.Normal : BtnKind.Primary);
             SetText(_btnApplyPort, ftp ? "保存并重启 FTP" : "保存并重启网页");
@@ -490,11 +503,13 @@ namespace MultiShare
                 {
                     Core.Data.Settings.FtpPort = (int)(_numFtp.Value ?? 2121m);
                     Core.Data.Settings.FtpBindIp = ComboIp(_cmbFtpIp);
+                    Core.Data.Settings.EnableFtps = _chkFtps.IsChecked == true;
                 }
                 if (web)
                 {
                     Core.Data.Settings.HttpPort = (int)(_numHttp.Value ?? 8080m);
                     Core.Data.Settings.HttpBindIp = ComboIp(_cmbHttpIp);
+                    Core.Data.Settings.EnableHttps = _chkHttps.IsChecked == true;
                 }
             }
             try { Core.Save(); } catch { }
@@ -694,19 +709,21 @@ namespace MultiShare
             var all = NetUtil.GetLocalIps();
             string ftpBind = "0.0.0.0", webBind = "0.0.0.0";
             int ftpPort = 2121, webPort = 8080;
+            bool https = false;
             lock (Core.SyncRoot)
             {
                 ftpBind = Core.Data.Settings.FtpBindIp ?? "0.0.0.0";
                 webBind = Core.Data.Settings.HttpBindIp ?? "0.0.0.0";
                 ftpPort = Core.Data.Settings.FtpPort;
                 webPort = Core.Data.Settings.HttpPort;
+                https = Core.Data.Settings.EnableHttps;
             }
             var webIps = BindIpList(webBind, all);
             var ftpIps = BindIpList(ftpBind, all);
 
             var sw = new System.Text.StringBuilder();
             if (webIps.Count == 0) sw.AppendLine("未检测到局域网 IP");
-            foreach (var ip in webIps) sw.AppendLine("http://" + ip + ":" + webPort + "/");
+            foreach (var ip in webIps) sw.AppendLine((https ? "https://" : "http://") + ip + ":" + webPort + "/");
             if (webIps.Count > 0) { sw.AppendLine(); sw.AppendLine("映射网络驱动器也填这个地址" + BindNote(webBind) + "。"); }
             _txtAddrWeb.Text = sw.ToString();
 
@@ -896,6 +913,8 @@ namespace MultiShare
 
             _numFtp.Value = Math.Min(65535, Math.Max(1024, st.FtpPort));
             _numHttp.Value = Math.Min(65535, Math.Max(1024, st.HttpPort));
+            _chkFtps.IsChecked = st.EnableFtps;
+            _chkHttps.IsChecked = st.EnableHttps;
             FillBindCombos();
             _chkAuto.IsChecked = StartupHelper.IsEnabled();
 
